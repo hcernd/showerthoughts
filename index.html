@@ -12,8 +12,7 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { margin: 0; padding: env(safe-area-inset-top) 16px 40px; background: var(--bg); color: var(--text); }
     h1 { font-size: 22px; text-align: center; margin: 14px 0; }
-    
-    /* Khung Bốc ngẫu nhiên */
+
     .random-box {
       background: linear-gradient(135deg, #1e293b, #334155);
       border: 1px solid rgba(245, 158, 11, 0.35);
@@ -27,10 +26,9 @@
       background: var(--accent); color: #0f172a; font-size: 16px; font-weight: 700; cursor: pointer;
     }
 
-    /* Khu vực nhập mới & Gợi ý Tag */
     .box-panel { background: var(--card); border-radius: 14px; padding: 12px; margin: 16px 0; border: 1px solid var(--border); }
     .input-col { display: flex; flex-direction: column; gap: 8px; }
-    input[type="text"] {
+    input[type="text"], input[type="password"] {
       width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border);
       background: #0f172a; color: var(--text); font-size: 15px; outline: none;
     }
@@ -45,7 +43,6 @@
       background: var(--blue); color: #0f172a; font-weight: 700; font-size: 15px; cursor: pointer;
     }
 
-    /* Danh sách Tag kèm số lượng */
     .tag-filter-bar { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 10px; scrollbar-width: none; }
     .tag-filter-bar::-webkit-scrollbar { display: none; }
     .tag-pill {
@@ -54,13 +51,11 @@
     }
     .tag-pill.active { background: var(--accent); color: #0f172a; font-weight: 700; border-color: var(--accent); }
 
-    /* Thanh tìm kiếm & Sao lưu file */
     .search-box { margin-bottom: 10px; }
     .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; color: var(--muted); gap: 6px; }
     .toolbar-btns { display: flex; gap: 6px; }
     .btn-sm { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
 
-    /* Danh sách ý tưởng */
     .item {
       background: var(--card); padding: 13px; border-radius: 12px; margin-bottom: 10px;
       display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border: 1px solid rgba(255,255,255,0.04);
@@ -75,14 +70,12 @@
 <body>
   <h1>💡 Showerthoughts</h1>
 
-  <!-- Bốc ngẫu nhiên (lọc theo tag đang chọn nếu có) -->
   <div class="random-box">
     <div id="randomText" class="random-text">Bấm nút bên dưới để bốc ngẫu nhiên!</div>
     <div id="randomMeta" class="random-meta"></div>
   </div>
   <button class="btn-primary" onclick="pickRandom()">🎲 Bốc ngẫu nhiên</button>
 
-  <!-- Nhập mới + Gợi ý Tag -->
   <div class="box-panel">
     <div class="input-col">
       <input id="ideaInput" type="text" placeholder="Gõ ý tưởng vừa nảy ra..." oninput="updateTagSuggestions()" />
@@ -92,15 +85,12 @@
     </div>
   </div>
 
-  <!-- Thanh lọc Tag kèm số lượng -->
   <div id="tagBar" class="tag-filter-bar"></div>
 
-  <!-- Tìm kiếm -->
   <div class="search-box">
     <input id="searchInput" type="text" placeholder="🔍 Tìm nội dung hoặc #tag..." oninput="render()" />
   </div>
 
-  <!-- Thống kê & Xuất/Nhập File -->
   <div class="toolbar">
     <span id="countLabel">0 ý tưởng</span>
     <div class="toolbar-btns">
@@ -110,14 +100,29 @@
     </div>
   </div>
 
+  <div class="box-panel" style="margin-top:10px;">
+    <div class="toolbar" style="margin-bottom:8px;">
+      <span>☁️ Đồng bộ GitHub (data.json)</span>
+      <button type="button" class="btn-sm" onclick="syncToGitHub()">☁️ Lưu lên GitHub</button>
+    </div>
+    <div class="input-col">
+      <input id="ghToken" type="password" placeholder="Dán Fine-grained Token (quyền Contents: Read & Write)..." onchange="saveGhConfig()" />
+      <div style="display:flex;gap:8px;">
+        <input id="ghRepo" type="text" placeholder="hcernd/showerthoughts" onchange="saveGhConfig()" />
+        <input id="ghPath" type="text" placeholder="data.json" onchange="saveGhConfig()" />
+      </div>
+      <div id="ghStatus" style="font-size:12px;color:#94a3b8;">Chưa đồng bộ lần nào trong phiên này.</div>
+    </div>
+  </div>
+
   <div id="list"></div>
 
   <script>
     const KEY = 'showerthoughts_v2';
+    const GH_CFG_KEY = 'showerthoughts_gh_cfg_v1';
     let selectedTag = 'ALL';
     let lastPickedId = null;
 
-    // Dữ liệu mặc định ban đầu
     let ideas = JSON.parse(localStorage.getItem(KEY) || '[]');
     if (ideas.length === 0) {
       ideas = [
@@ -128,7 +133,6 @@
       save();
     }
 
-    // Từ khóa gợi ý tag tự động khi gõ
     const KEYWORD_RULES = [
       { keys: ["ai", "agent", "code", "app", "web", "telegram", "điện thoại"], tag: "công nghệ" },
       { keys: ["tiền", "kinh doanh", "bán", "mua", "giá", "đầu tư"], tag: "kinh doanh" },
@@ -173,7 +177,6 @@
       save();
     }
 
-    // Gợi ý tag dựa trên nội dung đang gõ + các tag hay dùng
     function updateTagSuggestions() {
       const text = document.getElementById('ideaInput').value.toLowerCase();
       const currentTags = parseTags(document.getElementById('tagInput').value);
@@ -183,7 +186,6 @@
         if (rule.keys.some(k => text.includes(k))) suggested.add(rule.tag);
       });
 
-      // Bổ sung thêm các tag đã có sẵn trong dữ liệu
       getTagCounts().slice(0, 6).forEach(([t]) => suggested.add(t));
 
       const available = [...suggested].filter(t => !currentTags.includes(t)).slice(0, 6);
@@ -203,7 +205,6 @@
       updateTagSuggestions();
     }
 
-    // Thống kê danh sách tag kèm số lượng
     function getTagCounts() {
       const map = {};
       ideas.forEach(item => {
@@ -235,7 +236,6 @@
         document.getElementById('randomMeta').innerText = "";
         return;
       }
-      // Tránh lặp lại câu vừa bốc nếu có từ 2 câu trở lên
       let candidates = pool.length > 1 ? pool.filter(i => i.id !== lastPickedId) : pool;
       const item = candidates[Math.floor(Math.random() * candidates.length)];
       lastPickedId = item.id;
@@ -245,7 +245,6 @@
       document.getElementById('randomMeta').innerText = item.date + tagStr;
     }
 
-    // Sao lưu ra file .json tải trực tiếp về máy
     function exportToFile() {
       const dataStr = JSON.stringify(ideas, null, 2);
       const blob = new Blob([dataStr], { type: "application/json" });
@@ -260,7 +259,6 @@
       URL.revokeObjectURL(url);
     }
 
-    // Đọc file .json để cập nhật/gộp dữ liệu (không làm mất câu cũ)
     function importFromFile(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -270,7 +268,6 @@
           const imported = JSON.parse(e.target.result);
           if (!Array.isArray(imported)) throw new Error("Sai định dạng");
 
-          // Gộp dữ liệu: giữ câu cũ, thêm những câu chưa trùng nội dung
           const existingTexts = new Set(ideas.map(i => i.text.trim()));
           let addedCount = 0;
           imported.forEach(item => {
@@ -295,8 +292,80 @@
       reader.readAsText(file);
     }
 
+    function loadGhConfig() {
+      const cfg = JSON.parse(localStorage.getItem(GH_CFG_KEY) || '{}');
+      document.getElementById('ghToken').value = cfg.token || '';
+      document.getElementById('ghRepo').value = cfg.repo || 'hcernd/showerthoughts';
+      document.getElementById('ghPath').value = cfg.path || 'data.json';
+    }
+
+    function saveGhConfig() {
+      const cfg = {
+        token: document.getElementById('ghToken').value.trim(),
+        repo: document.getElementById('ghRepo').value.trim() || 'hcernd/showerthoughts',
+        path: document.getElementById('ghPath').value.trim() || 'data.json'
+      };
+      localStorage.setItem(GH_CFG_KEY, JSON.stringify(cfg));
+      return cfg;
+    }
+
+    function toBase64Utf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    async function syncToGitHub() {
+      const cfg = saveGhConfig();
+      const statusEl = document.getElementById('ghStatus');
+      if (!cfg.token) {
+        alert("Hãy nhập GitHub Token trước!");
+        return;
+      }
+
+      const apiBase = `https://api.github.com/repos/${cfg.repo}/contents/${cfg.path}`;
+      const headers = {
+        "Authorization": `Bearer ${cfg.token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+
+      try {
+        statusEl.innerText = "Đang kiểm tra file trên GitHub...";
+        let sha = undefined;
+        const getRes = await fetch(apiBase, { headers });
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          sha = existing.sha;
+        }
+
+        const payload = {
+          message: `Update showerthoughts (${ideas.length} items)`,
+          content: toBase64Utf8(JSON.stringify(ideas, null, 2)),
+          ...(sha ? { sha } : {})
+        };
+
+        const putRes = await fetch(apiBase, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify(payload)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${putRes.status}`);
+        }
+
+        const now = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        statusEl.innerText = `Đã lưu ${ideas.length} ý tưởng lên GitHub lúc ${now}.`;
+      } catch (e) {
+        statusEl.innerText = `Lỗi: ${e.message}`;
+        alert("Lưu GitHub thất bại: " + e.message);
+      }
+    }
+
     function render() {
-      // 1. Render thanh Tag kèm số lượng
       const tagCounts = getTagCounts();
       const tagBar = document.getElementById('tagBar');
       let barHtml = `<button class="tag-pill ${selectedTag === 'ALL' ? 'active' : ''}" onclick="selectTagFilter('ALL')">Tất cả (${ideas.length})</button>`;
@@ -305,7 +374,6 @@
       });
       tagBar.innerHTML = barHtml;
 
-      // 2. Render danh sách đã lọc
       const filtered = getFilteredIdeas();
       document.getElementById('countLabel').innerText = `${filtered.length} / ${ideas.length} ý tưởng`;
       document.getElementById('list').innerHTML = filtered.map(i => {
@@ -325,6 +393,7 @@
       }).join('');
     }
 
+    loadGhConfig();
     updateTagSuggestions();
     render();
     pickRandom();
