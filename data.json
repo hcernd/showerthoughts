@@ -1,11 +1,29 @@
 [
   {
-    "id": 1795982422610,
-    "text": "Acccdd",
+    "id": 1,
+    "text": "Tại sao tủ lạnh có đèn nhưng ngăn đá lại không?",
     "tags": [
       "đời sống",
-      "kinh doanh"
+      "vui"
     ],
-    "date": "03:00 30/11/2026"
+    "date": "Mẫu gợi ý"
+  },
+  {
+    "id": 2,
+    "text": "Nước đóng chai thực ra là kinh doanh vỏ chai nhựa.",
+    "tags": [
+      "kinh doanh",
+      "góc nhìn"
+    ],
+    "date": "Mẫu gợi ý"
+  },
+  {
+    "id": 3,
+    "text": "Dùng AI agent gom ý tưởng từ Telegram mỗi sáng.",
+    "tags": [
+      "ai",
+      "công nghệ"
+    ],
+    "date": "Mẫu gợi ý"
   }
 ]
