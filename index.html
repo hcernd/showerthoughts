@@ -10,29 +10,42 @@
   <style>
     :root { --bg: #0f172a; --card: #1e293b; --accent: #f59e0b; --blue: #38bdf8; --text: #f8fafc; --muted: #94a3b8; --border: #334155; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { margin: 0; padding: env(safe-area-inset-top) 16px 40px; background: var(--bg); color: var(--text); }
-    h1 { font-size: 22px; text-align: center; margin: 14px 0; }
+    body { margin: 0; padding: env(safe-area-inset-top) 16px 48px; background: var(--bg); color: var(--text); }
+    h1 { font-size: 21px; text-align: center; margin: 12px 0; }
 
     .random-box {
+      position: relative;
       background: linear-gradient(135deg, #1e293b, #334155);
       border: 1px solid rgba(245, 158, 11, 0.35);
-      border-radius: 16px; padding: 18px; min-height: 125px;
-      display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: left;
+      border-radius: 16px; padding: 14px 46px 14px 16px; min-height: 112px;
+      display: flex; flex-direction: column; justify-content: center;
     }
-    .random-text { font-size: 16px; line-height: 1.5; font-weight: 500; white-space: pre-line; word-break: break-word; width: 100%; }
-    .random-meta { font-size: 12px; color: var(--muted); margin-top: 10px; text-align: center; width: 100%; }
-    .btn-primary {
-      width: 100%; margin-top: 10px; padding: 13px; border: none; border-radius: 12px;
-      background: var(--accent); color: #0f172a; font-size: 16px; font-weight: 700; cursor: pointer;
+    .btn-refresh {
+      position: absolute; top: 10px; right: 10px;
+      width: 32px; height: 32px; border-radius: 999px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(15, 23, 42, 0.75); color: var(--accent);
+      font-size: 17px; font-weight: 700; line-height: 1; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn-refresh:active { transform: rotate(-90deg); }
+    .random-text { font-size: 15px; line-height: 1.48; font-weight: 500; white-space: pre-line; word-break: break-word; }
+    .random-text.collapsed {
+      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .random-footer {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-top: 8px; font-size: 12px; color: var(--muted); flex-wrap: wrap;
     }
 
-    .box-panel { background: var(--card); border-radius: 14px; padding: 12px; margin: 16px 0; border: 1px solid var(--border); }
+    .box-panel { background: var(--card); border-radius: 14px; padding: 12px; margin: 14px 0; border: 1px solid var(--border); }
+    .panel-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
     .input-col { display: flex; flex-direction: column; gap: 8px; }
     input[type="text"], input[type="password"], textarea {
-      width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border);
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
       background: #0f172a; color: var(--text); font-size: 15px; outline: none;
     }
-    textarea { min-height: 110px; resize: vertical; line-height: 1.45; }
+    textarea { min-height: 96px; resize: vertical; line-height: 1.45; }
     .suggest-wrap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .suggest-label { font-size: 11px; color: var(--muted); }
     .chip-suggest {
@@ -44,7 +57,7 @@
       background: var(--blue); color: #0f172a; font-weight: 700; font-size: 15px; cursor: pointer;
     }
 
-    .tag-filter-bar { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 10px; scrollbar-width: none; }
+    .tag-filter-bar { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 8px; scrollbar-width: none; }
     .tag-filter-bar::-webkit-scrollbar { display: none; }
     .tag-pill {
       white-space: nowrap; padding: 6px 12px; border-radius: 20px; font-size: 13px;
@@ -56,14 +69,13 @@
     .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; color: var(--muted); gap: 6px; flex-wrap: wrap; }
     .toolbar-btns { display: flex; gap: 6px; flex-wrap: wrap; }
     .btn-sm { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
-    .btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }
 
     .item {
-      background: var(--card); padding: 13px; border-radius: 12px; margin-bottom: 10px;
+      background: var(--card); padding: 12px; border-radius: 12px; margin-bottom: 9px;
       display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border: 1px solid rgba(255,255,255,0.04);
     }
-    .item-content { flex: 1; min-width: 0; font-size: 15px; line-height: 1.45; }
-    .item-top { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+    .item-content { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.45; }
+    .item-top { display: flex; align-items: flex-start; gap: 8px; }
     .code-badge {
       font-size: 11px; font-weight: 700; letter-spacing: 0.6px; flex-shrink: 0;
       background: rgba(245, 158, 11, 0.16); color: var(--accent);
@@ -71,22 +83,22 @@
     }
     .item-body { white-space: pre-line; word-break: break-word; flex: 1; min-width: 0; }
     .item-body.collapsed {
-      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
     }
     .btn-toggle-text {
       background: none; border: none; color: var(--accent); font-size: 12px; font-weight: 600;
       padding: 4px 0 0; cursor: pointer;
     }
-    .item-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+    .item-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
     .mini-tag { font-size: 11px; background: #0f172a; color: var(--blue); padding: 2px 8px; border-radius: 6px; }
-    .item-time { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    .item-time { font-size: 11px; color: var(--muted); margin-top: 5px; }
     .item-actions { display: flex; flex-direction: column; gap: 6px; align-items: center; flex-shrink: 0; }
     .btn-edit { background: none; border: 1px solid var(--border); color: var(--blue); font-size: 12px; padding: 3px 8px; border-radius: 6px; cursor: pointer; }
     .btn-del { background: none; border: none; color: #f87171; font-size: 19px; line-height: 1; padding: 0 4px; cursor: pointer; }
 
     .pagination {
       display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap;
-      margin-top: 14px; padding-top: 8px;
+      margin: 12px 0 16px;
     }
     .page-num {
       min-width: 34px; height: 32px; padding: 0 8px; border-radius: 8px;
@@ -118,17 +130,11 @@
   <h1>💡 Showerthoughts</h1>
 
   <div class="random-box">
-    <div id="randomText" class="random-text">Bấm nút bên dưới để bốc ngẫu nhiên!</div>
-    <div id="randomMeta" class="random-meta"></div>
-  </div>
-  <button type="button" class="btn-primary" onclick="pickRandom()">🎲 Bốc ngẫu nhiên</button>
-
-  <div class="box-panel">
-    <div class="input-col">
-      <textarea id="ideaInput" placeholder="Gõ ý tưởng vừa nảy ra (nhấn Enter để xuống dòng)..." oninput="updateTagSuggestions()"></textarea>
-      <input id="tagInput" type="text" placeholder="Gắn tag (cách nhau dấu phẩy: vd công nghệ, đời sống)..." />
-      <div id="suggestWrap" class="suggest-wrap"></div>
-      <button type="button" class="btn-save" onclick="addIdea()">+ Lưu ý tưởng</button>
+    <button type="button" class="btn-refresh" title="Bốc ngẫu nhiên" onclick="pickRandom()">↻</button>
+    <div id="randomText" class="random-text collapsed">Bấm nút ↻ để bốc ngẫu nhiên!</div>
+    <div class="random-footer">
+      <span id="randomMeta"></span>
+      <button type="button" id="randomToggleBtn" class="btn-toggle-text" style="display:none; padding:0;" onclick="toggleRandomExpand()">Xem thêm ▼</button>
     </div>
   </div>
 
@@ -140,16 +146,32 @@
 
   <div class="toolbar">
     <span id="countLabel">0 ý tưởng</span>
-    <div class="toolbar-btns">
-      <button type="button" class="btn-sm" onclick="exportToFile()">⬇️ Xuất file</button>
-      <button type="button" class="btn-sm" onclick="document.getElementById('fileInput').click()">⬆️ Cập nhật từ file</button>
-      <input id="fileInput" type="file" accept=".json,application/json" style="display:none" onchange="importFromFile(event)" />
+  </div>
+
+  <div id="list"></div>
+  <div id="paginationBar" class="pagination" style="display:none;"></div>
+
+  <div class="box-panel">
+    <div class="panel-title">✍️ Thêm ý tưởng mới</div>
+    <div class="input-col">
+      <textarea id="ideaInput" placeholder="Gõ ý tưởng vừa nảy ra (nhấn Enter để xuống dòng)..." oninput="updateTagSuggestions()"></textarea>
+      <input id="tagInput" type="text" placeholder="Gắn tag (cách nhau dấu phẩy: vd công nghệ, đời sống)..." />
+      <div id="suggestWrap" class="suggest-wrap"></div>
+      <button type="button" class="btn-save" onclick="addIdea()">+ Lưu ý tưởng</button>
     </div>
   </div>
 
-  <div class="box-panel" style="margin-top:10px;">
+  <div class="box-panel">
+    <div class="toolbar" style="margin-bottom:8px;">
+      <span style="font-weight:700; color:var(--text);">☁️ Sao lưu & Đồng bộ GitHub</span>
+      <div class="toolbar-btns">
+        <button type="button" class="btn-sm" onclick="exportToFile()">⬇️ Xuất file</button>
+        <button type="button" class="btn-sm" onclick="document.getElementById('fileInput').click()">⬆️ Nhập file</button>
+        <input id="fileInput" type="file" accept=".json,application/json" style="display:none" onchange="importFromFile(event)" />
+      </div>
+    </div>
     <div class="toolbar" style="margin-bottom:6px;">
-      <span>☁️ Đồng bộ GitHub (data.json)</span>
+      <span>Kho: data.json</span>
       <div class="toolbar-btns">
         <button type="button" class="btn-sm" onclick="toggleTokenInput()">🔑 Đổi Token</button>
         <button type="button" class="btn-sm" onclick="syncToGitHub()">☁️ Lưu lên GitHub</button>
@@ -164,10 +186,6 @@
     </div>
     <div id="ghStatus" style="font-size:12px;color:#94a3b8;">Chưa đồng bộ lần nào trong phiên này.</div>
   </div>
-
-  <div id="list"></div>
-
-  <div id="paginationBar" class="pagination" style="display:none;"></div>
 
   <div id="editModal" class="modal-backdrop">
     <div class="modal-card">
@@ -187,13 +205,14 @@
   <script>
     const KEY = 'showerthoughts_v2';
     const GH_CFG_KEY = 'showerthoughts_gh_cfg_v1';
-    const PAGE_SIZE = 10;
+    const PAGE_SIZE = 5;
     const CODE_LEN = 5;
 
     let selectedTag = 'ALL';
     let lastPickedId = null;
     let editingId = null;
     let currentPage = 1;
+    let randomExpanded = false;
     const expandedIds = new Set();
 
     function generateUniqueCode5(usedCodes = new Set()) {
@@ -293,6 +312,14 @@
       render();
     }
 
+    function toggleRandomExpand() {
+      randomExpanded = !randomExpanded;
+      const textEl = document.getElementById('randomText');
+      const btnEl = document.getElementById('randomToggleBtn');
+      textEl.classList.toggle('collapsed', !randomExpanded);
+      btnEl.innerText = randomExpanded ? 'Thu gọn ▲' : 'Xem thêm ▼';
+    }
+
     function openEditModal(id) {
       const target = ideas.find(i => i.id === id);
       if (!target) return;
@@ -387,7 +414,7 @@
     function goToPage(page) {
       currentPage = page;
       render();
-      window.scrollTo({ top: document.getElementById('tagBar').offsetTop - 12, behavior: 'smooth' });
+      window.scrollTo({ top: document.getElementById('tagBar').offsetTop - 10, behavior: 'smooth' });
     }
 
     function buildPageNumbers(current, total) {
@@ -406,19 +433,32 @@
 
     function pickRandom() {
       const pool = getFilteredIdeas();
+      const textEl = document.getElementById('randomText');
+      const metaEl = document.getElementById('randomMeta');
+      const btnEl = document.getElementById('randomToggleBtn');
+
       if (pool.length === 0) {
-        document.getElementById('randomText').innerText = "Chưa có ý tưởng nào để bốc!";
-        document.getElementById('randomMeta').innerText = "";
+        textEl.innerText = "Chưa có ý tưởng nào để bốc!";
+        metaEl.innerText = "";
+        btnEl.style.display = "none";
         return;
       }
+
       const candidates = pool.length > 1 ? pool.filter(i => i.id !== lastPickedId) : pool;
       const item = candidates[Math.floor(Math.random() * candidates.length)];
       lastPickedId = item.id;
 
-      document.getElementById('randomText').innerText = item.text;
+      randomExpanded = false;
+      textEl.classList.add('collapsed');
+      textEl.innerText = item.text;
+
       const codeStr = item.code ? `[${item.code}] ` : "";
       const tagStr = (item.tags && item.tags.length) ? " • #" + item.tags.join(" #") : "";
-      document.getElementById('randomMeta').innerText = codeStr + item.date + tagStr;
+      metaEl.innerText = codeStr + item.date + tagStr;
+
+      const isLong = String(item.text || '').length > 180 || String(item.text || '').split('\n').length > 4;
+      btnEl.style.display = isLong ? "inline-block" : "none";
+      btnEl.innerText = "Xem thêm ▼";
     }
 
     function exportToFile() {
@@ -581,7 +621,7 @@
       document.getElementById('countLabel').innerText = `${filtered.length} / ${ideas.length} ý tưởng (Trang ${currentPage}/${totalPages})`;
       document.getElementById('list').innerHTML = pageItems.map(i => {
         const rawText = String(i.text || '');
-        const isLong = rawText.length > 220 || rawText.split('\n').length > 4;
+        const isLong = rawText.length > 180 || rawText.split('\n').length > 3;
         const isExpanded = expandedIds.has(i.id);
         const bodyClass = (isLong && !isExpanded) ? 'item-body collapsed' : 'item-body';
         const toggleBtn = isLong
