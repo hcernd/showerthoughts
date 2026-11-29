@@ -19,7 +19,7 @@
       border-radius: 16px; padding: 18px; min-height: 125px;
       display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
     }
-    .random-text { font-size: 17px; line-height: 1.45; font-weight: 500; }
+    .random-text { font-size: 16px; line-height: 1.5; font-weight: 500; white-space: pre-line; max-height: 220px; overflow-y: auto; width: 100%; }
     .random-meta { font-size: 12px; color: var(--muted); margin-top: 8px; }
     .btn-primary {
       width: 100%; margin-top: 10px; padding: 13px; border: none; border-radius: 12px;
@@ -28,10 +28,11 @@
 
     .box-panel { background: var(--card); border-radius: 14px; padding: 12px; margin: 16px 0; border: 1px solid var(--border); }
     .input-col { display: flex; flex-direction: column; gap: 8px; }
-    input[type="text"], input[type="password"] {
+    input[type="text"], input[type="password"], textarea {
       width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border);
       background: #0f172a; color: var(--text); font-size: 15px; outline: none;
     }
+    textarea { min-height: 110px; resize: vertical; line-height: 1.45; }
     .suggest-wrap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .suggest-label { font-size: 11px; color: var(--muted); }
     .chip-suggest {
@@ -52,27 +53,41 @@
     .tag-pill.active { background: var(--accent); color: #0f172a; font-weight: 700; border-color: var(--accent); }
 
     .search-box { margin-bottom: 10px; }
-    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; color: var(--muted); gap: 6px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; color: var(--muted); gap: 6px; flex-wrap: wrap; }
     .toolbar-btns { display: flex; gap: 6px; flex-wrap: wrap; }
     .btn-sm { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+    .btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }
 
     .item {
       background: var(--card); padding: 13px; border-radius: 12px; margin-bottom: 10px;
       display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border: 1px solid rgba(255,255,255,0.04);
     }
-    .item-content { flex: 1; font-size: 15px; line-height: 1.4; }
-    .item-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .item-content { flex: 1; min-width: 0; font-size: 15px; line-height: 1.45; }
+    .item-top { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
     .code-badge {
-      font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.6px; flex-shrink: 0;
       background: rgba(245, 158, 11, 0.16); color: var(--accent);
       border: 1px solid rgba(245, 158, 11, 0.35); padding: 2px 7px; border-radius: 6px;
+    }
+    .item-body { white-space: pre-line; word-break: break-word; flex: 1; min-width: 0; }
+    .item-body.collapsed {
+      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .btn-toggle-text {
+      background: none; border: none; color: var(--accent); font-size: 12px; font-weight: 600;
+      padding: 4px 0 0; cursor: pointer;
     }
     .item-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
     .mini-tag { font-size: 11px; background: #0f172a; color: var(--blue); padding: 2px 8px; border-radius: 6px; }
     .item-time { font-size: 11px; color: var(--muted); margin-top: 6px; }
-    .item-actions { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+    .item-actions { display: flex; flex-direction: column; gap: 6px; align-items: center; flex-shrink: 0; }
     .btn-edit { background: none; border: 1px solid var(--border); color: var(--blue); font-size: 12px; padding: 3px 8px; border-radius: 6px; cursor: pointer; }
     .btn-del { background: none; border: none; color: #f87171; font-size: 19px; line-height: 1; padding: 0 4px; cursor: pointer; }
+
+    .pagination {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-top: 14px; padding-top: 8px; font-size: 13px; color: var(--muted);
+    }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
@@ -100,7 +115,7 @@
 
   <div class="box-panel">
     <div class="input-col">
-      <input id="ideaInput" type="text" placeholder="Gõ ý tưởng vừa nảy ra..." oninput="updateTagSuggestions()" />
+      <textarea id="ideaInput" placeholder="Gõ ý tưởng vừa nảy ra (nhấn Enter để xuống dòng)..." oninput="updateTagSuggestions()"></textarea>
       <input id="tagInput" type="text" placeholder="Gắn tag (cách nhau dấu phẩy: vd công nghệ, đời sống)..." />
       <div id="suggestWrap" class="suggest-wrap"></div>
       <button type="button" class="btn-save" onclick="addIdea()">+ Lưu ý tưởng</button>
@@ -110,7 +125,7 @@
   <div id="tagBar" class="tag-filter-bar"></div>
 
   <div class="search-box">
-    <input id="searchInput" type="text" placeholder="🔍 Tìm nội dung, #tag hoặc mã..." oninput="render()" />
+    <input id="searchInput" type="text" placeholder="🔍 Tìm nội dung, #tag hoặc mã 5 ký tự..." oninput="currentPage = 1; render()" />
   </div>
 
   <div class="toolbar">
@@ -142,13 +157,19 @@
 
   <div id="list"></div>
 
+  <div id="paginationBar" class="pagination" style="display:none;">
+    <button type="button" id="prevPageBtn" class="btn-sm" onclick="changePage(-1)">← Trang trước</button>
+    <span id="pageInfo">Trang 1 / 1</span>
+    <button type="button" id="nextPageBtn" class="btn-sm" onclick="changePage(1)">Trang sau →</button>
+  </div>
+
   <div id="editModal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-title">
         <span>✏️ Sửa ý tưởng</span>
         <span id="editCodeBadge" class="code-badge"></span>
       </div>
-      <input id="editTextInput" type="text" placeholder="Nội dung ý tưởng..." />
+      <textarea id="editTextInput" placeholder="Nội dung ý tưởng..."></textarea>
       <input id="editTagInput" type="text" placeholder="Tag (cách nhau dấu phẩy)..." />
       <div class="modal-btns">
         <button type="button" class="btn-cancel" onclick="closeEditModal()">Hủy</button>
@@ -160,20 +181,26 @@
   <script>
     const KEY = 'showerthoughts_v2';
     const GH_CFG_KEY = 'showerthoughts_gh_cfg_v1';
+    const PAGE_SIZE = 15;
+    const CODE_LEN = 5;
+
     let selectedTag = 'ALL';
     let lastPickedId = null;
     let editingId = null;
+    let currentPage = 1;
+    const expandedIds = new Set();
 
-    function generateIdeaCode(usedCodes = new Set()) {
+    function generateUniqueCode5(usedCodes = new Set()) {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      const len = Math.floor(Math.random() * 3) + 4;
       let code = '';
       let guard = 0;
       do {
         code = '';
-        for (let i = 0; i < len; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        for (let i = 0; i < CODE_LEN; i++) {
+          code += chars[Math.floor(Math.random() * chars.length)];
+        }
         guard++;
-      } while (usedCodes.has(code) && guard < 50);
+      } while (usedCodes.has(code) && guard < 200);
       return code;
     }
 
@@ -187,14 +214,17 @@
     }
 
     let ideas = safeLoadIdeas();
-    const usedInit = new Set(ideas.map(i => (i.code || '').toUpperCase()).filter(Boolean));
+    const usedInit = new Set();
+    let migrated = false;
     ideas.forEach(item => {
-      if (!item.code || !/^[A-Z0-9]{4,6}$/i.test(item.code)) {
-        item.code = generateIdeaCode(usedInit);
-        usedInit.add(item.code);
+      const normalized = String(item.code || '').toUpperCase().trim();
+      if (!/^[A-Z0-9]{5}$/.test(normalized) || usedInit.has(normalized)) {
+        item.code = generateUniqueCode5(usedInit);
+        migrated = true;
       } else {
-        item.code = item.code.toUpperCase();
+        item.code = normalized;
       }
+      usedInit.add(item.code);
     });
 
     const KEYWORD_RULES = [
@@ -215,6 +245,10 @@
       render();
     }
 
+    if (migrated && ideas.length > 0) {
+      try { localStorage.setItem(KEY, JSON.stringify(ideas)); } catch {}
+    }
+
     function parseTags(raw) {
       return [...new Set(
         String(raw || '')
@@ -227,23 +261,30 @@
     function addIdea() {
       const ideaEl = document.getElementById('ideaInput');
       const tagEl = document.getElementById('tagInput');
-      const text = ideaEl.value.trim();
+      const text = ideaEl.value.replace(/\r\n/g, '\n').trim();
       if (!text) {
         alert("Hãy nhập nội dung ý tưởng trước!");
         ideaEl.focus();
         return;
       }
 
-      const usedCodes = new Set(ideas.map(i => (i.code || '').toUpperCase()));
-      const code = generateIdeaCode(usedCodes);
+      const usedCodes = new Set(ideas.map(i => String(i.code || '').toUpperCase()));
+      const code = generateUniqueCode5(usedCodes);
       const tags = parseTags(tagEl.value);
       const now = new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
       ideas.unshift({ id: Date.now(), code, text, tags, date: now });
 
       ideaEl.value = '';
       tagEl.value = '';
+      currentPage = 1;
       updateTagSuggestions();
       save();
+    }
+
+    function toggleExpand(id) {
+      if (expandedIds.has(id)) expandedIds.delete(id);
+      else expandedIds.add(id);
+      render();
     }
 
     function openEditModal(id) {
@@ -263,7 +304,7 @@
 
     function saveEditIdea() {
       if (editingId === null) return;
-      const newText = document.getElementById('editTextInput').value.trim();
+      const newText = document.getElementById('editTextInput').value.replace(/\r\n/g, '\n').trim();
       if (!newText) {
         alert("Nội dung ý tưởng không được để trống!");
         return;
@@ -280,6 +321,7 @@
     function deleteIdea(id) {
       if (!confirm("Xóa ý tưởng này?")) return;
       ideas = ideas.filter(i => i.id !== id);
+      expandedIds.delete(id);
       save();
     }
 
@@ -320,6 +362,7 @@
 
     function selectTagFilter(tag) {
       selectedTag = tag;
+      currentPage = 1;
       render();
     }
 
@@ -328,11 +371,17 @@
       return ideas.filter(item => {
         const matchTag = selectedTag === 'ALL' || (item.tags || []).includes(selectedTag);
         const matchQuery = !q ||
-          item.text.toLowerCase().includes(q) ||
-          (item.code || '').toLowerCase().includes(q) ||
+          String(item.text || '').toLowerCase().includes(q) ||
+          String(item.code || '').toLowerCase().includes(q) ||
           (item.tags || []).some(t => t.includes(q));
         return matchTag && matchQuery;
       });
+    }
+
+    function changePage(delta) {
+      currentPage += delta;
+      render();
+      window.scrollTo({ top: document.getElementById('tagBar').offsetTop - 12, behavior: 'smooth' });
     }
 
     function pickRandom() {
@@ -373,21 +422,21 @@
           const imported = JSON.parse(e.target.result);
           if (!Array.isArray(imported)) throw new Error("Sai định dạng");
 
-          const existingTexts = new Set(ideas.map(i => i.text.trim()));
-          const usedCodes = new Set(ideas.map(i => (i.code || '').toUpperCase()).filter(Boolean));
+          const existingTexts = new Set(ideas.map(i => String(i.text || '').trim()));
+          const usedCodes = new Set(ideas.map(i => String(i.code || '').toUpperCase()).filter(Boolean));
           let addedCount = 0;
 
           imported.forEach(item => {
             if (item && typeof item.text === 'string' && !existingTexts.has(item.text.trim())) {
-              let itemCode = (item.code || '').toUpperCase();
-              if (!/^[A-Z0-9]{4,6}$/.test(itemCode) || usedCodes.has(itemCode)) {
-                itemCode = generateIdeaCode(usedCodes);
+              let itemCode = String(item.code || '').toUpperCase().trim();
+              if (!/^[A-Z0-9]{5}$/.test(itemCode) || usedCodes.has(itemCode)) {
+                itemCode = generateUniqueCode5(usedCodes);
               }
               usedCodes.add(itemCode);
               ideas.push({
                 id: item.id || Date.now() + Math.random(),
                 code: itemCode,
-                text: item.text.trim(),
+                text: item.text.replace(/\r\n/g, '\n').trim(),
                 tags: Array.isArray(item.tags) ? item.tags : [],
                 date: item.date || "Nhập từ file"
               });
@@ -502,8 +551,23 @@
       tagBar.innerHTML = barHtml;
 
       const filtered = getFilteredIdeas();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIdx = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
       document.getElementById('countLabel').innerText = `${filtered.length} / ${ideas.length} ý tưởng`;
-      document.getElementById('list').innerHTML = filtered.map(i => {
+      document.getElementById('list').innerHTML = pageItems.map(i => {
+        const rawText = String(i.text || '');
+        const isLong = rawText.length > 220 || rawText.split('\n').length > 4;
+        const isExpanded = expandedIds.has(i.id);
+        const bodyClass = (isLong && !isExpanded) ? 'item-body collapsed' : 'item-body';
+        const toggleBtn = isLong
+          ? `<button type="button" class="btn-toggle-text" onclick="toggleExpand(${i.id})">${isExpanded ? 'Thu gọn ▲' : 'Xem thêm ▼'}</button>`
+          : '';
+
         const tagsHtml = (i.tags && i.tags.length)
           ? `<div class="item-tags">${i.tags.map(t => `<span class="mini-tag">#${t}</span>`).join('')}</div>`
           : '';
@@ -512,8 +576,9 @@
             <div class="item-content">
               <div class="item-top">
                 <span class="code-badge">${i.code || ''}</span>
-                <span>${String(i.text || '').replace(/</g, "&lt;")}</span>
+                <div class="${bodyClass}">${rawText.replace(/</g, "&lt;")}</div>
               </div>
+              ${toggleBtn}
               ${tagsHtml}
               <div class="item-time">${i.date || ''}</div>
             </div>
@@ -524,6 +589,16 @@
           </div>
         `;
       }).join('');
+
+      const paginationBar = document.getElementById('paginationBar');
+      if (filtered.length > PAGE_SIZE) {
+        paginationBar.style.display = 'flex';
+        document.getElementById('pageInfo').innerText = `Trang ${currentPage} / ${totalPages}`;
+        document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+        document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+      } else {
+        paginationBar.style.display = 'none';
+      }
     }
 
     loadGhConfig();
