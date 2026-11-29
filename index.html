@@ -17,10 +17,10 @@
       background: linear-gradient(135deg, #1e293b, #334155);
       border: 1px solid rgba(245, 158, 11, 0.35);
       border-radius: 16px; padding: 18px; min-height: 125px;
-      display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: left;
     }
-    .random-text { font-size: 16px; line-height: 1.5; font-weight: 500; white-space: pre-line; max-height: 220px; overflow-y: auto; width: 100%; }
-    .random-meta { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .random-text { font-size: 16px; line-height: 1.5; font-weight: 500; white-space: pre-line; word-break: break-word; width: 100%; }
+    .random-meta { font-size: 12px; color: var(--muted); margin-top: 10px; text-align: center; width: 100%; }
     .btn-primary {
       width: 100%; margin-top: 10px; padding: 13px; border: none; border-radius: 12px;
       background: var(--accent); color: #0f172a; font-size: 16px; font-weight: 700; cursor: pointer;
@@ -85,9 +85,19 @@
     .btn-del { background: none; border: none; color: #f87171; font-size: 19px; line-height: 1; padding: 0 4px; cursor: pointer; }
 
     .pagination {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      margin-top: 14px; padding-top: 8px; font-size: 13px; color: var(--muted);
+      display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap;
+      margin-top: 14px; padding-top: 8px;
     }
+    .page-num {
+      min-width: 34px; height: 32px; padding: 0 8px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      font-size: 13px; cursor: pointer;
+    }
+    .page-num.active {
+      background: var(--accent); color: #0f172a; font-weight: 700; border-color: var(--accent);
+    }
+    .page-num:disabled { opacity: 0.4; cursor: not-allowed; }
+    .page-ellipsis { color: var(--muted); padding: 0 4px; font-size: 13px; }
 
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
@@ -157,11 +167,7 @@
 
   <div id="list"></div>
 
-  <div id="paginationBar" class="pagination" style="display:none;">
-    <button type="button" id="prevPageBtn" class="btn-sm" onclick="changePage(-1)">← Trang trước</button>
-    <span id="pageInfo">Trang 1 / 1</span>
-    <button type="button" id="nextPageBtn" class="btn-sm" onclick="changePage(1)">Trang sau →</button>
-  </div>
+  <div id="paginationBar" class="pagination" style="display:none;"></div>
 
   <div id="editModal" class="modal-backdrop">
     <div class="modal-card">
@@ -181,7 +187,7 @@
   <script>
     const KEY = 'showerthoughts_v2';
     const GH_CFG_KEY = 'showerthoughts_gh_cfg_v1';
-    const PAGE_SIZE = 15;
+    const PAGE_SIZE = 10;
     const CODE_LEN = 5;
 
     let selectedTag = 'ALL';
@@ -378,10 +384,24 @@
       });
     }
 
-    function changePage(delta) {
-      currentPage += delta;
+    function goToPage(page) {
+      currentPage = page;
       render();
       window.scrollTo({ top: document.getElementById('tagBar').offsetTop - 12, behavior: 'smooth' });
+    }
+
+    function buildPageNumbers(current, total) {
+      if (total <= 7) {
+        return Array.from({ length: total }, (_, idx) => idx + 1);
+      }
+      const pages = new Set([1, total, current - 1, current, current + 1].filter(p => p >= 1 && p <= total));
+      const sorted = [...pages].sort((a, b) => a - b);
+      const out = [];
+      for (let i = 0; i < sorted.length; i++) {
+        if (i > 0 && sorted[i] - sorted[i - 1] > 1) out.push('...');
+        out.push(sorted[i]);
+      }
+      return out;
     }
 
     function pickRandom() {
@@ -558,7 +578,7 @@
       const startIdx = (currentPage - 1) * PAGE_SIZE;
       const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
 
-      document.getElementById('countLabel').innerText = `${filtered.length} / ${ideas.length} ý tưởng`;
+      document.getElementById('countLabel').innerText = `${filtered.length} / ${ideas.length} ý tưởng (Trang ${currentPage}/${totalPages})`;
       document.getElementById('list').innerHTML = pageItems.map(i => {
         const rawText = String(i.text || '');
         const isLong = rawText.length > 220 || rawText.split('\n').length > 4;
@@ -593,9 +613,17 @@
       const paginationBar = document.getElementById('paginationBar');
       if (filtered.length > PAGE_SIZE) {
         paginationBar.style.display = 'flex';
-        document.getElementById('pageInfo').innerText = `Trang ${currentPage} / ${totalPages}`;
-        document.getElementById('prevPageBtn').disabled = currentPage <= 1;
-        document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+        const parts = buildPageNumbers(currentPage, totalPages);
+        let navHtml = `<button type="button" class="page-num" ${currentPage <= 1 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})">‹</button>`;
+        parts.forEach(p => {
+          if (p === '...') {
+            navHtml += `<span class="page-ellipsis">...</span>`;
+          } else {
+            navHtml += `<button type="button" class="page-num ${p === currentPage ? 'active' : ''}" onclick="goToPage(${p})">${p}</button>`;
+          }
+        });
+        navHtml += `<button type="button" class="page-num" ${currentPage >= totalPages ? 'disabled' : ''} onclick="goToPage(${currentPage + 1})">›</button>`;
+        paginationBar.innerHTML = navHtml;
       } else {
         paginationBar.style.display = 'none';
       }
