@@ -53,7 +53,7 @@
 
     .search-box { margin-bottom: 10px; }
     .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; color: var(--muted); gap: 6px; }
-    .toolbar-btns { display: flex; gap: 6px; }
+    .toolbar-btns { display: flex; gap: 6px; flex-wrap: wrap; }
     .btn-sm { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
 
     .item {
@@ -61,10 +61,32 @@
       display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border: 1px solid rgba(255,255,255,0.04);
     }
     .item-content { flex: 1; font-size: 15px; line-height: 1.4; }
+    .item-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .code-badge {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+      background: rgba(245, 158, 11, 0.16); color: var(--accent);
+      border: 1px solid rgba(245, 158, 11, 0.35); padding: 2px 7px; border-radius: 6px;
+    }
     .item-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
     .mini-tag { font-size: 11px; background: #0f172a; color: var(--blue); padding: 2px 8px; border-radius: 6px; }
     .item-time { font-size: 11px; color: var(--muted); margin-top: 6px; }
-    .btn-del { background: none; border: none; color: #f87171; font-size: 19px; padding: 0 4px; cursor: pointer; }
+    .item-actions { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+    .btn-edit { background: none; border: 1px solid var(--border); color: var(--blue); font-size: 12px; padding: 3px 8px; border-radius: 6px; cursor: pointer; }
+    .btn-del { background: none; border: none; color: #f87171; font-size: 19px; line-height: 1; padding: 0 4px; cursor: pointer; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+      display: none; justify-content: center; align-items: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 460px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal-title { font-size: 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .modal-btns { display: flex; gap: 8px; margin-top: 4px; }
+    .btn-cancel { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-weight: 600; cursor: pointer; }
+    .btn-confirm { flex: 1; padding: 10px; border-radius: 10px; border: none; background: var(--accent); color: #0f172a; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -88,7 +110,7 @@
   <div id="tagBar" class="tag-filter-bar"></div>
 
   <div class="search-box">
-    <input id="searchInput" type="text" placeholder="🔍 Tìm nội dung hoặc #tag..." oninput="render()" />
+    <input id="searchInput" type="text" placeholder="🔍 Tìm nội dung, #tag hoặc mã..." oninput="render()" />
   </div>
 
   <div class="toolbar">
@@ -120,19 +142,68 @@
 
   <div id="list"></div>
 
+  <div id="editModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>✏️ Sửa ý tưởng</span>
+        <span id="editCodeBadge" class="code-badge"></span>
+      </div>
+      <input id="editTextInput" type="text" placeholder="Nội dung ý tưởng..." />
+      <input id="editTagInput" type="text" placeholder="Tag (cách nhau dấu phẩy)..." />
+      <div class="modal-btns">
+        <button type="button" class="btn-cancel" onclick="closeEditModal()">Hủy</button>
+        <button type="button" class="btn-confirm" onclick="saveEditIdea()">Lưu thay đổi</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const KEY = 'showerthoughts_v2';
     const GH_CFG_KEY = 'showerthoughts_gh_cfg_v1';
     let selectedTag = 'ALL';
     let lastPickedId = null;
+    let editingId = null;
+
+    function generateIdeaCode(usedCodes = new Set()) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const len = Math.floor(Math.random() * 3) + 4; // 4 đến 6 ký tự
+      let code = '';
+      let guard = 0;
+      do {
+        code = '';
+        for (let i = 0; i < len; i++) {
+          code += chars[Math.floor(Math.random() * chars.length)];
+        }
+        guard++;
+      } while (usedCodes.has(code) && guard < 50);
+      return code;
+    }
+
+    function ensureIdeaCodes(list) {
+      const used = new Set(list.map(i => (i.code || '').toUpperCase()).filter(Boolean));
+      let changed = false;
+      list.forEach(item => {
+        if (!item.code || !/^[A-Z0-9]{4,6}$/i.test(item.code)) {
+          const newCode = generateIdeaCode(used);
+          item.code = newCode;
+          used.add(newCode);
+          changed = true;
+        } else {
+          item.code = item.code.toUpperCase();
+        }
+      });
+      return changed;
+    }
 
     let ideas = JSON.parse(localStorage.getItem(KEY) || '[]');
     if (ideas.length === 0) {
       ideas = [
-        { id: 1, text: "Tại sao tủ lạnh có đèn nhưng ngăn đá lại không?", tags: ["đời sống", "vui"], date: "Mẫu gợi ý" },
-        { id: 2, text: "Nước đóng chai thực ra là kinh doanh vỏ chai nhựa.", tags: ["kinh doanh", "góc nhìn"], date: "Mẫu gợi ý" },
-        { id: 3, text: "Dùng AI agent gom ý tưởng từ Telegram mỗi sáng.", tags: ["ai", "công nghệ"], date: "Mẫu gợi ý" }
+        { id: 1, code: generateIdeaCode(), text: "Tại sao tủ lạnh có đèn nhưng ngăn đá lại không?", tags: ["đời sống", "vui"], date: "Mẫu gợi ý" },
+        { id: 2, code: generateIdeaCode(), text: "Nước đóng chai thực ra là kinh doanh vỏ chai nhựa.", tags: ["kinh doanh", "góc nhìn"], date: "Mẫu gợi ý" },
+        { id: 3, code: generateIdeaCode(), text: "Dùng AI agent gom ý tưởng từ Telegram mỗi sáng.", tags: ["ai", "công nghệ"], date: "Mẫu gợi ý" }
       ];
+      save();
+    } else if (ensureIdeaCodes(ideas)) {
       save();
     }
 
@@ -164,9 +235,11 @@
       const text = ideaEl.value.trim();
       if (!text) return;
 
+      const usedCodes = new Set(ideas.map(i => (i.code || '').toUpperCase()));
+      const code = generateIdeaCode(usedCodes);
       const tags = parseTags(tagEl.value);
       const now = new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
-      ideas.unshift({ id: Date.now(), text, tags, date: now });
+      ideas.unshift({ id: Date.now(), code, text, tags, date: now });
 
       ideaEl.value = '';
       tagEl.value = '';
@@ -174,244 +247,30 @@
       save();
     }
 
-    function deleteIdea(id) {
-      if (!confirm("Xóa ý tưởng này?")) return;
-      ideas = ideas.filter(i => i.id !== id);
-      save();
+    function openEditModal(id) {
+      const target = ideas.find(i => i.id === id);
+      if (!target) return;
+      editingId = id;
+      document.getElementById('editCodeBadge').innerText = `#${target.code}`;
+      document.getElementById('editTextInput').value = target.text;
+      document.getElementById('editTagInput').value = (target.tags || []).join(', ');
+      document.getElementById('editModal').classList.add('open');
     }
 
-    function updateTagSuggestions() {
-      const text = document.getElementById('ideaInput').value.toLowerCase();
-      const currentTags = parseTags(document.getElementById('tagInput').value);
-      const suggested = new Set();
-
-      KEYWORD_RULES.forEach(rule => {
-        if (rule.keys.some(k => text.includes(k))) suggested.add(rule.tag);
-      });
-
-      getTagCounts().slice(0, 6).forEach(([t]) => suggested.add(t));
-
-      const available = [...suggested].filter(t => !currentTags.includes(t)).slice(0, 6);
-      const wrap = document.getElementById('suggestWrap');
-      if (available.length === 0) { wrap.innerHTML = ''; return; }
-
-      wrap.innerHTML = `<span class="suggest-label">Gợi ý:</span>` + available.map(t =>
-        `<button type="button" class="chip-suggest" onclick="appendTag('${t}')">+ #${t}</button>`
-      ).join('');
+    function closeEditModal() {
+      editingId = null;
+      document.getElementById('editModal').classList.remove('open');
     }
 
-    function appendTag(tag) {
-      const tagEl = document.getElementById('tagInput');
-      const current = parseTags(tagEl.value);
-      if (!current.includes(tag)) current.push(tag);
-      tagEl.value = current.join(', ');
-      updateTagSuggestions();
-    }
-
-    function getTagCounts() {
-      const map = {};
-      ideas.forEach(item => {
-        (item.tags || []).forEach(t => { map[t] = (map[t] || 0) + 1; });
-      });
-      return Object.entries(map).sort((a, b) => b[1] - a[1]);
-    }
-
-    function selectTagFilter(tag) {
-      selectedTag = tag;
-      render();
-    }
-
-    function getFilteredIdeas() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase().replace(/^#/, '');
-      return ideas.filter(item => {
-        const matchTag = selectedTag === 'ALL' || (item.tags || []).includes(selectedTag);
-        const matchQuery = !q ||
-          item.text.toLowerCase().includes(q) ||
-          (item.tags || []).some(t => t.includes(q));
-        return matchTag && matchQuery;
-      });
-    }
-
-    function pickRandom() {
-      const pool = getFilteredIdeas();
-      if (pool.length === 0) {
-        document.getElementById('randomText').innerText = "Không có ý tưởng nào trong mục đang lọc.";
-        document.getElementById('randomMeta').innerText = "";
+    function saveEditIdea() {
+      if (editingId === null) return;
+      const newText = document.getElementById('editTextInput').value.trim();
+      if (!newText) {
+        alert("Nội dung ý tưởng không được để trống!");
         return;
       }
-      let candidates = pool.length > 1 ? pool.filter(i => i.id !== lastPickedId) : pool;
-      const item = candidates[Math.floor(Math.random() * candidates.length)];
-      lastPickedId = item.id;
-
-      document.getElementById('randomText').innerText = item.text;
-      const tagStr = (item.tags && item.tags.length) ? " • #" + item.tags.join(" #") : "";
-      document.getElementById('randomMeta').innerText = item.date + tagStr;
-    }
-
-    function exportToFile() {
-      const dataStr = JSON.stringify(ideas, null, 2);
-      const blob = new Blob([dataStr], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const dateStamp = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `showerthoughts-backup-${dateStamp}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    function importFromFile(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const imported = JSON.parse(e.target.result);
-          if (!Array.isArray(imported)) throw new Error("Sai định dạng");
-
-          const existingTexts = new Set(ideas.map(i => i.text.trim()));
-          let addedCount = 0;
-          imported.forEach(item => {
-            if (item && typeof item.text === 'string' && !existingTexts.has(item.text.trim())) {
-              ideas.push({
-                id: item.id || Date.now() + Math.random(),
-                text: item.text.trim(),
-                tags: Array.isArray(item.tags) ? item.tags : [],
-                date: item.date || "Nhập từ file"
-              });
-              existingTexts.add(item.text.trim());
-              addedCount++;
-            }
-          });
-          save();
-          alert(`Đã cập nhật xong! Thêm mới ${addedCount} ý tưởng (tổng ${ideas.length} ý tưởng).`);
-        } catch (err) {
-          alert("File không hợp lệ! Hãy chọn đúng file .json đã sao lưu.");
-        }
-        event.target.value = '';
-      };
-      reader.readAsText(file);
-    }
-
-    function toggleTokenInput(forceShow) {
-      const row = document.getElementById('tokenRow');
-      if (typeof forceShow === 'boolean') {
-        row.style.display = forceShow ? 'flex' : 'none';
-      } else {
-        row.style.display = (row.style.display === 'none') ? 'flex' : 'none';
-      }
-    }
-
-    function loadGhConfig() {
-      const cfg = JSON.parse(localStorage.getItem(GH_CFG_KEY) || '{}');
-      document.getElementById('ghToken').value = cfg.token || '';
-      document.getElementById('ghRepo').value = cfg.repo || 'hcernd/showerthoughts';
-      document.getElementById('ghPath').value = cfg.path || 'data.json';
-      toggleTokenInput(!cfg.token);
-    }
-
-    function saveGhConfig() {
-      const cfg = {
-        token: document.getElementById('ghToken').value.trim(),
-        repo: document.getElementById('ghRepo').value.trim() || 'hcernd/showerthoughts',
-        path: document.getElementById('ghPath').value.trim() || 'data.json'
-      };
-      localStorage.setItem(GH_CFG_KEY, JSON.stringify(cfg));
-      if (cfg.token) toggleTokenInput(false);
-      return cfg;
-    }
-
-    function toBase64Utf8(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin);
-    }
-
-    async function syncToGitHub() {
-      const cfg = saveGhConfig();
-      const statusEl = document.getElementById('ghStatus');
-      if (!cfg.token) {
-        toggleTokenInput(true);
-        alert("Hãy dán GitHub Token trước!");
-        return;
-      }
-
-      const apiBase = `https://api.github.com/repos/${cfg.repo}/contents/${cfg.path}`;
-      const headers = {
-        "Authorization": `Bearer ${cfg.token}`,
-        "Accept": "application/vnd.github+json",
-        "Content-Type": "application/json"
-      };
-
-      try {
-        statusEl.innerText = "Đang kiểm tra file trên GitHub...";
-        let sha = undefined;
-        const getRes = await fetch(apiBase, { headers });
-        if (getRes.ok) {
-          const existing = await getRes.json();
-          sha = existing.sha;
-        }
-
-        const payload = {
-          message: `Update showerthoughts (${ideas.length} items)`,
-          content: toBase64Utf8(JSON.stringify(ideas, null, 2)),
-          ...(sha ? { sha } : {})
-        };
-
-        const putRes = await fetch(apiBase, {
-          method: "PUT",
-          headers,
-          body: JSON.stringify(payload)
-        });
-
-        if (!putRes.ok) {
-          const errData = await putRes.json().catch(() => ({}));
-          throw new Error(errData.message || `HTTP ${putRes.status}`);
-        }
-
-        const now = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-        statusEl.innerText = `Đã lưu ${ideas.length} ý tưởng lên GitHub lúc ${now}.`;
-      } catch (e) {
-        statusEl.innerText = `Lỗi: ${e.message}`;
-        alert("Lưu GitHub thất bại: " + e.message);
-      }
-    }
-
-    function render() {
-      const tagCounts = getTagCounts();
-      const tagBar = document.getElementById('tagBar');
-      let barHtml = `<button class="tag-pill ${selectedTag === 'ALL' ? 'active' : ''}" onclick="selectTagFilter('ALL')">Tất cả (${ideas.length})</button>`;
-      tagCounts.forEach(([tag, count]) => {
-        barHtml += `<button class="tag-pill ${selectedTag === tag ? 'active' : ''}" onclick="selectTagFilter('${tag}')">#${tag} (${count})</button>`;
-      });
-      tagBar.innerHTML = barHtml;
-
-      const filtered = getFilteredIdeas();
-      document.getElementById('countLabel').innerText = `${filtered.length} / ${ideas.length} ý tưởng`;
-      document.getElementById('list').innerHTML = filtered.map(i => {
-        const tagsHtml = (i.tags && i.tags.length)
-          ? `<div class="item-tags">${i.tags.map(t => `<span class="mini-tag">#${t}</span>`).join('')}</div>`
-          : '';
-        return `
-          <div class="item">
-            <div class="item-content">
-              <div>${i.text.replace(/</g, "&lt;")}</div>
-              ${tagsHtml}
-              <div class="item-time">${i.date}</div>
-            </div>
-            <button class="btn-del" onclick="deleteIdea(${i.id})">×</button>
-          </div>
-        `;
-      }).join('');
-    }
-
-    loadGhConfig();
-    updateTagSuggestions();
-    render();
-    pickRandom();
-  </script>
-</body>
-</html>
+      const newTags = parseTags(document.getElementById('editTagInput').value);
+      ideas = ideas.map(item => {
+        if (item.id !== editingId) return item;
+        return {
+          ...item,
